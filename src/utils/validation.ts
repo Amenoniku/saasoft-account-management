@@ -23,7 +23,7 @@ export const validateAccount = (account: Account): AccountValidationErrors => {
 
   // Проверка пароля для локальных учетных записей
   if (account.type === 'Локальная') {
-    if (!account.password) {
+    if (!account.password || account.password === '') {
       errors.password.push('Пароль обязателен для локального типа');
     } else if (account.password.length > 100) {
       errors.password.push('Пароль не должен превышать 100 символов');
@@ -43,11 +43,10 @@ export const validateAccount = (account: Account): AccountValidationErrors => {
  * @param {AccountValidationErrors} errors - Объект ошибок валидации
  * @returns {boolean} true, если ошибок нет, false в противном случае
  */
-export const isAccountValid = (errors: AccountValidationErrors): boolean => (
-    errors.login.length === 0 &&
-    errors.password.length === 0 &&
-    errors.label.length === 0
-  );
+export const isAccountValid = (errors: AccountValidationErrors): boolean =>
+  errors.login.length === 0 &&
+  errors.password.length === 0 &&
+  errors.label.length === 0;
 
 /**
  * Преобразует строку меток в массив объектов меток

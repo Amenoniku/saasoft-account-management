@@ -51,7 +51,43 @@ export const useAccounts = () => {
 
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        accounts.value = JSON.parse(saved);
+        const parsedAccounts = JSON.parse(saved);
+        // Проверяем валидность загруженных учетных записей
+        const validAccounts: Account[] = [];
+        let hasInvalidAccounts = false;
+
+        for (const account of parsedAccounts) {
+          // Убеждаемся, что у учетной записи есть все необходимые поля
+          const fullAccount: Account = {
+            id: account.id || Date.now().toString(),
+            isValid: account.isValid || false,
+            label: account.label || '',
+            labels: account.labels || [],
+            login: account.login || '',
+            password: account.password === undefined ? '' : account.password,
+            type: account.type || 'Локальная',
+          };
+
+          const errors = validateAccount(fullAccount);
+          const isValid = isAccountValid(errors);
+
+          // Сохраняем только валидные учетные записи
+          if (isValid) {
+            validAccounts.push({
+              ...fullAccount,
+              isValid,
+            });
+          } else {
+            hasInvalidAccounts = true;
+          }
+        }
+
+        accounts.value = validAccounts;
+
+        // Если были невалидные учетные записи, сохраняем обновленный список
+        if (hasInvalidAccounts) {
+          saveAccounts();
+        }
       }
     } catch (err) {
       console.error(
@@ -73,7 +109,13 @@ export const useAccounts = () => {
       setLoading(true);
       setError(null);
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts.value));
+      // Сохраняем только валидные учетные записи
+      const validAccounts = accounts.value.filter((account) => {
+        const errors = validateAccount(account);
+        return isAccountValid(errors);
+      });
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(validAccounts));
     } catch (err) {
       console.error('Не удалось сохранить учетные записи в localStorage:', err);
       setError(err instanceof Error ? err : new Error('Неизвестная ошибка'));
@@ -100,7 +142,8 @@ export const useAccounts = () => {
         type: 'Локальная',
       };
       accounts.value.push(newAccount);
-      saveAccounts();
+      // Не сохраняем невалидные учетные записи
+      // saveAccounts();
     } catch (err) {
       console.error('Не удалось добавить учетную запись:', err);
       setError(err instanceof Error ? err : new Error('Неизвестная ошибка'));
@@ -160,7 +203,22 @@ export const useAccounts = () => {
         const errors = validateAccount(account);
         account.isValid = isAccountValid(errors);
 
-        saveAccounts();
+        // Сохраняем только валидные учетные записи
+        if (account.isValid) {
+          saveAccounts();
+        } else {
+          // Если учетная запись стала невалидной, удаляем её из localStorage
+          const validAccounts = accounts.value.filter((acc) => {
+            const accErrors = validateAccount(acc);
+            return isAccountValid(accErrors);
+          });
+
+          // Если список изменился, обновляем его
+          if (validAccounts.length !== accounts.value.length) {
+            accounts.value = validAccounts;
+            saveAccounts();
+          }
+        }
       }
     } catch (err) {
       console.error('Не удалось обновить учетную запись:', err);

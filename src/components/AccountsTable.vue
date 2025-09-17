@@ -81,7 +81,12 @@
                   <li v-if="item.login.length > 100">
                     Логин не должен превышать 100 символов
                   </li>
-                  <li v-if="item.type === 'Локальная' && !item.password">
+                  <li
+                    v-if="
+                      item.type === 'Локальная' &&
+                      (!item.password || item.password === '')
+                    "
+                  >
                     Пароль обязателен для локального типа
                   </li>
                   <li
@@ -110,7 +115,6 @@
 import type { Account } from '@/types/account';
 
 import AccountFormFields from '@/components/accounts/AccountFormFields.vue';
-import { isAccountValid, validateAccount } from '@/utils/validation';
 
 interface Emits {
   (e: 'add'): void;
@@ -137,10 +141,7 @@ const headers = [
 ];
 
 const updateAccount = (account: Account) => {
-  // Проверяем учетную запись перед отправкой
-  const errors = validateAccount(account);
-  account.isValid = isAccountValid(errors);
-
+  // Учетная запись уже проверена в AccountFormFields, просто отправляем её
   emit('update', account);
 };
 </script>

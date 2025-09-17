@@ -7,8 +7,8 @@
       density="compact"
       placeholder="Введите метки через ;"
       :maxlength="50"
-      counter
       hide-details
+      :error="hasLabelError"
       class="min-width-200"
       @blur="onFieldBlur"
     />
@@ -53,7 +53,6 @@
       class="min-width-200"
       @blur="onFieldBlur"
     />
-    <span v-else class="text-grey">—</span>
   </div>
 </template>
 
@@ -61,6 +60,8 @@
 import { computed, ref, watch } from 'vue';
 
 import type { Account, AccountType } from '@/types/account';
+
+import { isAccountValid, validateAccount } from '@/utils/validation';
 
 interface Emits {
   (e: 'update', account: Account): void;
@@ -92,19 +93,27 @@ const accountTypes = [
 ];
 
 // Отслеживание состояния ошибок
-const hasLoginError = computed(
-  () => !localAccount.value.isValid && !localAccount.value.login.trim(),
-);
+const hasLoginError = computed(() => {
+  const errors = validateAccount(localAccount.value);
+  return errors.login.length > 0;
+});
 
-const hasPasswordError = computed(
-  () =>
-    !localAccount.value.isValid &&
-    localAccount.value.type === 'Локальная' &&
-    !localAccount.value.password,
-);
+const hasPasswordError = computed(() => {
+  const errors = validateAccount(localAccount.value);
+  return errors.password.length > 0;
+});
+
+const hasLabelError = computed(() => {
+  const errors = validateAccount(localAccount.value);
+  return errors.label.length > 0;
+});
 
 // Обработка событий потери фокуса
 const onFieldBlur = () => {
+  // Проверяем учетную запись перед отправкой
+  const errors = validateAccount(localAccount.value);
+  localAccount.value.isValid = isAccountValid(errors);
+
   // Отправляем обновленную учетную запись
   emit('update', localAccount.value);
 };
@@ -115,6 +124,10 @@ const onTypeChange = (newType: AccountType) => {
   if (newType === 'LDAP') {
     localAccount.value.password = null;
   }
+  // Проверяем учетную запись
+  const errors = validateAccount(localAccount.value);
+  localAccount.value.isValid = isAccountValid(errors);
+
   // Отправляем обновленную учетную запись
   emit('update', localAccount.value);
 };
@@ -132,6 +145,7 @@ const onTypeChange = (newType: AccountType) => {
     flex-direction: row;
   }
 }
+
 .min-width-150 {
   min-width: 150px;
 }
