@@ -1,110 +1,52 @@
-import { defineStore } from "pinia";
-import { ref, computed } from "vue";
-import type { Account, AccountType, AccountLabel } from "@/types/account";
+import { defineStore } from 'pinia';
 
-export const useAccountsStore = defineStore("accounts", () => {
-  const accounts = ref<Account[]>([]);
+import type { Account } from '@/types/account';
 
-  // Загрузка данных из localStorage при инициализации
-  const loadAccounts = () => {
-    const saved = localStorage.getItem("accounts");
-    if (saved) {
-      accounts.value = JSON.parse(saved);
-    }
-  };
+import { useAccounts } from '@/composables/useAccounts';
 
-  // Сохранение данных в localStorage
-  const saveAccounts = () => {
-    localStorage.setItem("accounts", JSON.stringify(accounts.value));
-  };
+/**
+ * Хранилище Pinia для управления учетными записями
+ * Это хранилище действует как обертка вокруг композиции useAccounts
+ */
+export const useAccountsStore = defineStore('accounts', () => {
+  // Используем композицию учетных записей
+  const accountsComposable = useAccounts();
 
-  // Преобразование строки меток в массив объектов
-  const parseLabels = (labelString: string): AccountLabel[] => {
-    if (!labelString.trim()) return [];
-    return labelString.split(";").map((label) => ({ text: label.trim() }));
-  };
-
-  // Валидация учетной записи
-  const validateAccount = (account: Account): boolean => {
-    // Логин обязателен и максимум 100 символов
-    if (!account.login.trim() || account.login.length > 100) {
-      return false;
-    }
-
-    // Для локального типа пароль обязателен и максимум 100 символов
-    if (account.type === "Локальная") {
-      if (!account.password || account.password.length > 100) {
-        return false;
-      }
-    }
-
-    // Метка максимум 50 символов
-    if (account.label.length > 50) {
-      return false;
-    }
-
-    return true;
-  };
-
-  // Добавление новой учетной записи
+  /**
+   * Добавляет новую учетную запись
+   */
   const addAccount = () => {
-    const newAccount: Account = {
-      id: Date.now().toString(),
-      label: "",
-      labels: [],
-      type: "Локальная",
-      login: "",
-      password: "",
-      isValid: false,
-    };
-    accounts.value.push(newAccount);
-    saveAccounts();
+    accountsComposable.addAccount();
   };
 
-  // Удаление учетной записи
+  /**
+   * Удаляет учетную запись по ID
+   * @param {string} id - ID учетной записи для удаления
+   */
   const removeAccount = (id: string) => {
-    const index = accounts.value.findIndex((account) => account.id === id);
-    if (index !== -1) {
-      accounts.value.splice(index, 1);
-      saveAccounts();
-    }
+    accountsComposable.removeAccount(id);
   };
 
-  // Обновление учетной записи
+  /**
+   * Обновляет учетную запись с новыми данными
+   * @param {string} id - ID учетной записи для обновления
+   * @param {Partial<Account>} updates - Обновления для применения
+   */
   const updateAccount = (id: string, updates: Partial<Account>) => {
-    const account = accounts.value.find((acc) => acc.id === id);
-    if (account) {
-      Object.assign(account, updates);
-
-      // Обновляем массив меток при изменении строки меток
-      if (updates.label !== undefined) {
-        account.labels = parseLabels(updates.label);
-      }
-
-      // Если тип записи изменился на LDAP, обнуляем пароль
-      if (updates.type === "LDAP") {
-        account.password = null;
-      }
-
-      // Валидируем и обновляем статус
-      account.isValid = validateAccount(account);
-
-      saveAccounts();
-    }
+    accountsComposable.updateAccount(id, updates);
   };
-
-  // Получение всех учетных записей
-  const getAllAccounts = computed(() => accounts.value);
-
-  // Инициализация store
-  loadAccounts();
 
   return {
-    accounts,
+    accounts: accountsComposable.accounts,
     addAccount,
+    error: accountsComposable.error,
+    getAccountStats: accountsComposable.getAccountStats,
+    getAllAccounts: accountsComposable.getAllAccounts,
+
+    loading: accountsComposable.loading,
     removeAccount,
+    setError: accountsComposable.setError,
+    setLoading: accountsComposable.setLoading,
     updateAccount,
-    getAllAccounts,
-    validateAccount,
   };
 });
