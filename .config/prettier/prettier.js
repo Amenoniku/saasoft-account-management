@@ -1,8 +1,8 @@
 /** @type {import('prettier').Config} */
 export const baseConfig = {
-  htmlWhitespaceSensitivity: "ignore",
+  htmlWhitespaceSensitivity: 'ignore',
   printWidth: 80,
-  quoteProps: "consistent",
+  quoteProps: 'consistent',
   singleQuote: true,
 };
 
@@ -11,22 +11,22 @@ export const prettierConfig = {
   ...baseConfig,
   overrides: [
     {
-      files: "*.vue",
-      options: { parser: "vue" },
+      files: '*.vue',
+      options: { parser: 'vue' },
     },
     {
-      files: "*.{html,twig}",
-      options: { parser: "liquid-html" },
+      files: '*.{html,twig}',
+      options: { parser: 'liquid-html' },
     },
     {
-      files: ["*.json", "*.jsonc"],
+      files: ['*.json', '*.jsonc'],
       options: {
         printWidth: 80,
         tabWidth: 2,
       },
     },
   ],
-  plugins: ["@destination/prettier-plugin-twig"],
+  plugins: ['@destination/prettier-plugin-twig'],
 };
 
 export default prettierConfig;

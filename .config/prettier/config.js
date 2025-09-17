@@ -1,3 +1,3 @@
-import { prettierConfig } from "./prettier.js";
+import { prettierConfig } from './prettier.js';
 
 export default prettierConfig;
